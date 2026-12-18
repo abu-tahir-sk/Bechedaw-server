@@ -5,7 +5,12 @@ import { randomUUID } from "node:crypto";
 import { env } from "../config/env";
 import { ApiError } from "../lib/api";
 
-export const UPLOAD_DIR = path.resolve(process.cwd(), "uploads");
+// On Vercel the function filesystem is read-only except /tmp, so uploads go
+// there in production (they persist for the lifetime of the function instance).
+// Locally they are stored in ./uploads and served by express.static.
+export const UPLOAD_DIR = process.env.VERCEL
+  ? path.join("/tmp", "uploads")
+  : path.resolve(process.cwd(), "uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const storage = multer.diskStorage({

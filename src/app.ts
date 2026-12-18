@@ -1,11 +1,13 @@
 import express from "express";
+import type { Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
-import path from "node:path";
 import { env } from "./config/env";
+import { connectDB } from "./db/connection";
+import { UPLOAD_DIR } from "./middleware/upload";
 import { publicRouter } from "./routes/public.routes";
 import { userRouter } from "./routes/user.routes";
 import { sellerRouter } from "./routes/seller.routes";
@@ -15,10 +17,22 @@ import { aiRouter } from "./routes/ai.routes";
 import { uploadRouter } from "./routes/upload.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 
-export function createApp() {
-  const app = express();
-
+/**
+ * Configures and returns the Express application.
+ *
+ * The app instance is created by the caller (`src/index.ts`) so that the entry
+ * file has a direct runtime import of `express` — Vercel uses that to detect
+ * this project as an Express app and run it as a single Function.
+ */
+export function createApp(app: Express): Express {
   app.set("trust proxy", 1);
+
+  // Ensure a MongoDB connection before any request is handled. `connectDB` is
+  // idempotent, so locally this is a no-op after bootstrap; on Vercel it opens
+  // the connection on each cold start.
+  app.use((_req, _res, next) => {
+    connectDB().then(() => next(), next);
+  });
 
   app.use(
     helmet({
@@ -56,7 +70,7 @@ export function createApp() {
   // Uploaded images (listing photos, avatars, documents)
   app.use(
     "/uploads",
-    express.static(path.resolve(process.cwd(), "uploads"), {
+    express.static(UPLOAD_DIR, {
       maxAge: "7d",
       fallthrough: false,
     })

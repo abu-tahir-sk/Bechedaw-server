@@ -60,6 +60,34 @@ See `.env.example`: `PORT`, `CLIENT_URL`, `SERVER_URL`, `MONGODB_URI`,
 `BETTER_AUTH_SECRET`, `GEMINI_API_KEY`, `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `PAYMENT_MODE`, upload + rate-limit settings.
 
+## Deploying to Vercel
+
+The entry file `src/index.ts` imports `express` directly and does
+`export default app`, so Vercel detects this project and runs the whole API as
+a **single Function** — no build command or `vercel.json` required. Locally the
+same file still calls `app.listen()`, so nothing changes for development.
+
+```bash
+npm run build          # tsc --noEmit must pass
+# New Vercel project → Root Directory = server → set env vars → vercel --prod
+```
+
+Required environment variables on the Vercel project:
+
+| Name | Value |
+| ---- | ----- |
+| `CLIENT_URL` | the deployed **client** URL (CORS + JWKS origin) |
+| `SERVER_URL` | this project's own URL (JWT issuer/audience check) |
+| `MONGODB_URI` | a cloud MongoDB, e.g. Atlas free M0 (the local in-memory DB does not apply) |
+| `BETTER_AUTH_SECRET` | identical to the client's value |
+| `PAYMENT_MODE` | `mock` (or `stripe` + `STRIPE_SECRET_KEY`) |
+| `GEMINI_API_KEY` | optional — assistant uses an offline fallback without it |
+
+Seed the cloud database once: `MONGODB_URI="mongodb+srv://..." npm run seed`.
+
+Uploads: on Vercel, files go to `/tmp` (function-instance storage); seeded demo
+images live in `client/public/images`, so they are served by the client as-is.
+
 ## License
 
 MIT © Bechedaw Team

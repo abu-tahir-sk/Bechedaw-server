@@ -1,12 +1,28 @@
+// Direct `express` import + default export: this is the pattern Vercel detects
+// for Express apps (entry file `src/index.ts`) and runs as a single Function.
+import express from "express";
 import { createApp } from "./app";
 import { connectDB, disconnectDB } from "./db/connection";
-import { env } from "./config/env";
-import { paymentMode } from "./config/env";
+import { env, paymentMode } from "./config/env";
+
+const app = createApp(express());
+
+export default app;
+
+/** True when running on Vercel (serverless) instead of a long-lived Node server. */
+const serverless = Boolean(process.env.VERCEL);
 
 async function bootstrap() {
   await connectDB();
 
-  const app = createApp();
+  if (serverless) {
+    // Vercel invokes the exported app directly — there is no port to listen on.
+    console.log(
+      `🛍️  Bechedaw.com API ready (serverless) — payment: ${paymentMode}, AI: ${env.GEMINI_API_KEY ? "Gemini" : "offline fallback"}`
+    );
+    return;
+  }
+
   const server = app.listen(env.PORT, () => {
     console.log(`
 ┌──────────────────────────────────────────────────┐
@@ -36,5 +52,8 @@ async function bootstrap() {
 
 bootstrap().catch((err) => {
   console.error("❌ Failed to start server:", err);
+  // Serverless: don't kill the process — the per-request middleware retries
+  // the connection, so a transient DB error doesn't take the API down.
+  if (serverless) return;
   process.exit(1);
 });
