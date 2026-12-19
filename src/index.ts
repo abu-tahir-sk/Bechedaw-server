@@ -18,7 +18,7 @@ async function bootstrap() {
   if (serverless) {
     // Vercel invokes the exported app directly — there is no port to listen on.
     console.log(
-      `🛍️  Bechedaw.com API ready (serverless) — payment: ${paymentMode}, AI: ${env.GEMINI_API_KEY ? "Gemini" : "offline fallback"}`
+      `🛍️  Bechedaw.com API ready (serverless) — payment: ${paymentMode}, AI: ${env.GEMINI_API_KEY ? `Gemini (${env.GEMINI_MODEL})` : "offline fallback"}`
     );
     return;
   }
@@ -30,7 +30,7 @@ async function bootstrap() {
 │  • http://localhost:${env.PORT}                     │
 │  • CORS allowed: ${env.CLIENT_URL.padEnd(32)}│
 │  • Payment mode: ${paymentMode.padEnd(31)}│
-│  • AI: ${env.GEMINI_API_KEY ? "Gemini configured".padEnd(39) : "offline fallback (no API key)".padEnd(39)}│
+│  • AI: ${(env.GEMINI_API_KEY ? `Gemini configured (${env.GEMINI_MODEL})` : "offline fallback (no API key)").padEnd(39)}│
 └──────────────────────────────────────────────────┘`);
   });
 

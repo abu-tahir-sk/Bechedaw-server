@@ -9,6 +9,7 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   BETTER_AUTH_SECRET: z.string().min(8, "BETTER_AUTH_SECRET is required"),
   GEMINI_API_KEY: z.string().optional().default(""),
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
   STRIPE_SECRET_KEY: z.string().optional().default(""),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
   PAYMENT_MODE: z.enum(["auto", "stripe", "mock"]).default("auto"),

@@ -24,7 +24,7 @@ always happen here — never in the browser.
 - **Server-side search (Challenge 2)**: `/api/listings` builds MongoDB filters from keyword, category, condition, price range, location, sort and pagination params.
 - **Aggregation pipelines (Challenge 4)**: `/api/seller/stats`, `/api/admin/stats`, `/api/admin/trends`, `/api/stats/home`, `/api/reviews/public`.
 - **Payments**: Stripe Checkout when `STRIPE_SECRET_KEY` is set, otherwise a simulated gateway; webhook/session verification server-side; duplicate payment and duplicate review guards; admin refunds.
-- **AI assistant (Challenge 1)**: `/api/ai/chat` calls Google Gemini with tool-calling grounded in live listings — `GEMINI_API_KEY` lives only in `.env`.
+- **AI assistant (Challenge 1)**: `/api/ai/chat` calls Google **Gemini `gemini-2.5-flash`** (configurable via `GEMINI_MODEL`) with tool-calling grounded in live listings — `GEMINI_API_KEY` lives only in `.env` (never sent to the browser); without a key the assistant falls back to its built-in search.
 - Image uploads (multer), notifications, Zod request validation, Helmet, CORS, rate limiting, compression, uniform `{success, data}` envelopes.
 
 ## Test credentials (created by `npm run seed`)
@@ -57,7 +57,8 @@ Other scripts: `npm run build` / `npm run lint` (type-check), `npm run start`,
 ## Environment
 
 See `.env.example`: `PORT`, `CLIENT_URL`, `SERVER_URL`, `MONGODB_URI`,
-`BETTER_AUTH_SECRET`, `GEMINI_API_KEY`, `STRIPE_SECRET_KEY`,
+`BETTER_AUTH_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default
+`gemini-2.5-flash`), `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `PAYMENT_MODE`, upload + rate-limit settings.
 
 ## Deploying to Vercel
@@ -82,6 +83,7 @@ Required environment variables on the Vercel project:
 | `BETTER_AUTH_SECRET` | identical to the client's value |
 | `PAYMENT_MODE` | `mock` (or `stripe` + `STRIPE_SECRET_KEY`) |
 | `GEMINI_API_KEY` | optional — assistant uses an offline fallback without it |
+| `GEMINI_MODEL` | optional — Gemini model (default `gemini-2.5-flash`) |
 
 Seed the cloud database once: `MONGODB_URI="mongodb+srv://..." npm run seed`.
 

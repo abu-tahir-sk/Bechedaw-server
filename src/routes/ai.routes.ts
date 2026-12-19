@@ -8,7 +8,9 @@ import { requireAuth } from "../middleware/auth";
 
 export const aiRouter = Router();
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+/** Gemini generateContent endpoint for the configured model (env.GEMINI_MODEL). */
+const geminiUrl = () =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`;
 
 const chatSchema = z.object({
   messages: z
@@ -237,7 +239,7 @@ ${context?.page ? `The user is currently on: ${context.page}.` : ""}`;
     }));
 
     const callGemini = async (): Promise<any> => {
-      const response = await fetch(`${GEMINI_URL}?key=${env.GEMINI_API_KEY}`, {
+      const response = await fetch(`${geminiUrl()}?key=${env.GEMINI_API_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
