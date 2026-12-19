@@ -41,9 +41,30 @@ export function createApp(app: Express): Express {
     })
   );
 
+  // In local development the client is often opened via 127.0.0.1 or a LAN /
+  // tunnel IP instead of localhost; accept those origins too. Production stays
+  // locked to the two configured URLs.
+  const localClient = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(env.CLIENT_URL);
+  const isLocalOrigin = (origin: string) => {
+    try {
+      const { protocol, hostname: host } = new URL(origin);
+      if (protocol !== "http:" && protocol !== "https:") return false;
+      if (host === "localhost" || host.endsWith(".local") || !host.includes(".")) return true;
+      return /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    } catch {
+      return false;
+    }
+  };
+
   app.use(
     cors({
-      origin: [env.CLIENT_URL, env.SERVER_URL],
+      origin: (origin, callback) => {
+        if (!origin || origin === env.CLIENT_URL || origin === env.SERVER_URL) {
+          return callback(null, true);
+        }
+        if (localClient && isLocalOrigin(origin)) return callback(null, true);
+        return callback(null, false);
+      },
       credentials: true,
       methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     })
