@@ -15,6 +15,7 @@ const notificationSchema = new Schema(
         "order_delivered",
         "payment_success",
         "review_received",
+        "message",
         "account",
       ],
       default: "account",

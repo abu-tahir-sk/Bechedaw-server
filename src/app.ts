@@ -15,6 +15,7 @@ import { adminRouter } from "./routes/admin.routes";
 import { paymentRouter, stripeWebhook } from "./routes/payment.routes";
 import { aiRouter } from "./routes/ai.routes";
 import { uploadRouter } from "./routes/upload.routes";
+import { messageRouter } from "./routes/message.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 
 /**
@@ -104,6 +105,7 @@ export function createApp(app: Express): Express {
   app.use("/api/payments", paymentRouter);
   app.use("/api/ai", aiRouter);
   app.use("/api/uploads", uploadRouter);
+  app.use("/api/messages", messageRouter);
 
   app.get("/", (_req, res) => {
     res.json({
