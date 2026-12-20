@@ -6,4 +6,3 @@ uploads/
 *.log
 .DS_Store
 coverage/
-api/index.mjs
