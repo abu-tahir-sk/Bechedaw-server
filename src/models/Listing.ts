@@ -27,7 +27,7 @@ const listingSchema = new Schema(
   { timestamps: true }
 );
 
-// Compound indexes supporting the advanced search / filter / 
+// Compound indexes supporting the advanced search / filter / sort queries.
 listingSchema.index({ status: 1, createdAt: -1 });
 listingSchema.index({ status: 1, price: 1 });
 listingSchema.index({ status: 1, views: -1 });
