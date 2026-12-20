@@ -5,18 +5,18 @@ import helmet from "helmet";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
-import { env } from "./config/env";
-import { connectDB } from "./db/connection";
-import { UPLOAD_DIR } from "./middleware/upload";
-import { publicRouter } from "./routes/public.routes";
-import { userRouter } from "./routes/user.routes";
-import { sellerRouter } from "./routes/seller.routes";
-import { adminRouter } from "./routes/admin.routes";
-import { paymentRouter, stripeWebhook } from "./routes/payment.routes";
-import { aiRouter } from "./routes/ai.routes";
-import { uploadRouter } from "./routes/upload.routes";
-import { messageRouter } from "./routes/message.routes";
-import { errorHandler, notFoundHandler } from "./middleware/error";
+import { env } from "../config/env";
+import { connectDB } from "../db/connection";
+import { UPLOAD_DIR } from "../middleware/upload";
+import { publicRouter } from "../routes/public.routes";
+import { userRouter } from "../routes/user.routes";
+import { sellerRouter } from "../routes/seller.routes";
+import { adminRouter } from "../routes/admin.routes";
+import { paymentRouter, stripeWebhook } from "../routes/payment.routes";
+import { aiRouter } from "../routes/ai.routes";
+import { uploadRouter } from "../routes/upload.routes";
+import { messageRouter } from "../routes/message.routes";
+import { errorHandler, notFoundHandler } from "../middleware/error";
 
 /**
  * Configures and returns the Express application.

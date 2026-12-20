@@ -1,7 +1,7 @@
 // Direct `express` import + default export: this is the pattern Vercel detects
 // for Express apps (entry file `src/index.ts`) and runs as a single Function.
 import express from "express";
-import { createApp } from "./app";
+import { createApp } from "./core/app";
 import { connectDB, disconnectDB } from "./db/connection";
 import { env, paymentMode } from "./config/env";
 
