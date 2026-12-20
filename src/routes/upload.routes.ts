@@ -1,15 +1,14 @@
 import { Router } from "express";
-import { randomUUID } from "node:crypto";
 import { requireAuth } from "../middleware/auth";
-import { upload } from "../middleware/upload";
+import { storeUploadedFile, upload } from "../middleware/upload";
 import { asyncHandler, ok, ApiError } from "../lib/api";
-import { env } from "../config/env";
 
 export const uploadRouter = Router();
 
 /**
  * POST /api/uploads - authenticated image upload (listing images, profile photos,
- * seller application documents). Files are stored in /uploads and served statically.
+ * seller application documents). Uploads to ImgBB when IMGBB_API_KEY is set,
+ * otherwise stores locally in /uploads.
  */
 uploadRouter.post(
   "/",
@@ -22,15 +21,8 @@ uploadRouter.post(
   },
   asyncHandler(async (req, res) => {
     if (!req.file) throw ApiError.badRequest("No image file was provided");
-    ok(
-      res,
-      {
-        url: `${env.SERVER_URL}/uploads/${req.file.filename}`,
-        filename: req.file.filename,
-        size: req.file.size,
-      },
-      201
-    );
+    const stored = await storeUploadedFile(req.file);
+    ok(res, stored, 201);
   })
 );
 
@@ -47,12 +39,7 @@ uploadRouter.post(
   asyncHandler(async (req, res) => {
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     if (!files.length) throw ApiError.badRequest("No image files were provided");
-    ok(
-      res,
-      files.map((f) => ({ url: `${env.SERVER_URL}/uploads/${f.filename}`, filename: f.filename, size: f.size })),
-      201
-    );
+    const stored = await Promise.all(files.map(storeUploadedFile));
+    ok(res, stored, 201);
   })
 );
-
-export const dummyId = randomUUID;

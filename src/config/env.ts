@@ -18,6 +18,7 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(8, "BETTER_AUTH_SECRET is required"),
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
+  IMGBB_API_KEY: z.string().optional().default(""),
   STRIPE_SECRET_KEY: z.string().optional().default(""),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
   PAYMENT_MODE: z.enum(["auto", "stripe", "mock"]).default("auto"),
