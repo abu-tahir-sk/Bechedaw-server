@@ -5,7 +5,7 @@ import helmet from "helmet";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
-import { env } from "../config/env";
+import { env, envError } from "../config/env";
 import { connectDB } from "../db/connection";
 import { UPLOAD_DIR } from "../middleware/upload";
 import { publicRouter } from "../routes/public.routes";
@@ -27,6 +27,13 @@ import { errorHandler, notFoundHandler } from "../middleware/error";
  */
 export function createApp(app: Express): Express {
   app.set("trust proxy", 1);
+
+  if (envError) {
+    app.use((_req, res) => {
+      res.status(500).json({ success: false, message: envError });
+    });
+    return app;
+  }
 
   // Ensure a MongoDB connection before any request is handled. `connectDB` is
   // idempotent, so locally this is a no-op after bootstrap; on Vercel it opens

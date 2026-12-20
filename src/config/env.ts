@@ -29,15 +29,39 @@ const envSchema = z.object({
 
 const parsed = envSchema.safeParse(process.env);
 
+export let envError: string | null = null;
+
 if (!parsed.success) {
-  console.error("❌ Invalid environment configuration:");
-  for (const issue of parsed.error.issues) {
-    console.error(`   - ${issue.path.join(".")}: ${issue.message}`);
+  const details = parsed.error.issues
+    .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+    .join("; ");
+  console.error("❌ Invalid environment configuration:", details);
+  if (process.env.VERCEL) {
+    envError = `Invalid environment configuration on Vercel: ${details}`;
+  } else {
+    process.exit(1);
   }
-  process.exit(1);
 }
 
-export const env = parsed.data;
+export const env = parsed.success
+  ? parsed.data
+  : ({
+      PORT: 5000,
+      NODE_ENV: "production",
+      CLIENT_URL: "http://localhost:3000",
+      SERVER_URL: "http://localhost:5000",
+      MONGODB_URI: "",
+      BETTER_AUTH_SECRET: "",
+      GEMINI_API_KEY: "",
+      GEMINI_MODEL: "gemini-3.5-flash-lite",
+      IMGBB_API_KEY: "",
+      STRIPE_SECRET_KEY: "",
+      STRIPE_WEBHOOK_SECRET: "",
+      PAYMENT_MODE: "mock",
+      MAX_UPLOAD_MB: 5,
+      RATE_LIMIT_WINDOW_MS: 900000,
+      RATE_LIMIT_MAX: 300,
+    } as z.infer<typeof envSchema>);
 
 /** Resolved payment mode: "stripe" only when a key is actually present. */
 export const paymentMode: "stripe" | "mock" =

@@ -13,15 +13,16 @@ export default app;
 const serverless = Boolean(process.env.VERCEL);
 
 async function bootstrap() {
-  await connectDB();
-
   if (serverless) {
-    // Vercel invokes the exported app directly — there is no port to listen on.
+    // Vercel invokes the exported app directly — connectDB() runs per-request
+    // in createApp() middleware on cold starts.
     console.log(
       `🛍️  Bechedaw.com API ready (serverless) — payment: ${paymentMode}, AI: ${env.GEMINI_API_KEY ? `Gemini (${env.GEMINI_MODEL})` : "offline fallback"}`
     );
     return;
   }
+
+  await connectDB();
 
   const server = app.listen(env.PORT, () => {
     console.log(`
