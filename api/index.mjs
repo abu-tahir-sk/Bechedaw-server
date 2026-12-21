@@ -2025,6 +2025,18 @@ import { z as z5 } from "zod";
 init_User();
 var paymentRouter = Router5();
 var stripe = paymentMode === "stripe" ? new Stripe(env.STRIPE_SECRET_KEY) : null;
+function toPublicImageUrl(image) {
+  if (typeof image !== "string") return null;
+  const raw = image.trim();
+  if (!raw) return null;
+  const candidate = raw.startsWith("/") ? `${raw.startsWith("/uploads/") ? env.SERVER_URL : env.CLIENT_URL}${raw}` : raw;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 async function completePayment(opts) {
   const order = await Order.findById(opts.orderId);
   if (!order) throw ApiError.notFound("Order not found");
@@ -2126,6 +2138,8 @@ paymentRouter.post(
       });
     }
     if (paymentMode === "stripe" && stripe) {
+      const listing = order.listingId;
+      const images = (listing?.images ?? []).map(toPublicImageUrl).filter((u) => Boolean(u)).slice(0, 8);
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         line_items: [
@@ -2135,9 +2149,9 @@ paymentRouter.post(
               currency: "bdt",
               unit_amount: Math.round(order.amount * 100),
               product_data: {
-                name: order.listingId?.title ?? "Bechedaw order",
+                name: listing?.title ?? "Bechedaw order",
                 description: `Order #${String(order._id).slice(-8).toUpperCase()}`,
-                images: (order.listingId?.images ?? []).slice(0, 1)
+                ...images.length ? { images } : {}
               }
             }
           }

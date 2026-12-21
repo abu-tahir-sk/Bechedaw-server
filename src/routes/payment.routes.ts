@@ -16,6 +16,28 @@ export const paymentRouter = Router();
 
 const stripe = paymentMode === "stripe" ? new Stripe(env.STRIPE_SECRET_KEY) : null;
 
+/**
+ * Stripe Checkout only accepts absolute http(s) URLs and rejects the whole
+ * session with "Not a valid URL" otherwise. Listing images are stored as
+ * relative paths (e.g. "/images/products/x.jpg" served by the client app, or
+ * "/uploads/x.jpg" served by this API), so resolve them to public URLs and
+ * drop anything that is still not a valid absolute URL.
+ */
+function toPublicImageUrl(image: unknown): string | null {
+  if (typeof image !== "string") return null;
+  const raw = image.trim();
+  if (!raw) return null;
+  const candidate = raw.startsWith("/")
+    ? `${raw.startsWith("/uploads/") ? env.SERVER_URL : env.CLIENT_URL}${raw}`
+    : raw;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  Shared fulfilment: verifies server-side and updates order+payment  */
 /* ------------------------------------------------------------------ */
@@ -145,6 +167,12 @@ paymentRouter.post(
     }
 
     if (paymentMode === "stripe" && stripe) {
+      const listing = order.listingId as any;
+      const images = ((listing?.images ?? []) as unknown[])
+        .map(toPublicImageUrl)
+        .filter((u): u is string => Boolean(u))
+        .slice(0, 8);
+
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         line_items: [
@@ -154,9 +182,9 @@ paymentRouter.post(
               currency: "bdt",
               unit_amount: Math.round(order.amount * 100),
               product_data: {
-                name: (order.listingId as any)?.title ?? "Bechedaw order",
+                name: listing?.title ?? "Bechedaw order",
                 description: `Order #${String(order._id).slice(-8).toUpperCase()}`,
-                images: ((order.listingId as any)?.images ?? []).slice(0, 1),
+                ...(images.length ? { images } : {}),
               },
             },
           },
