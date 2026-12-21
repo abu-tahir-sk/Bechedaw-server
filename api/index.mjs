@@ -51,7 +51,7 @@ var init_User = __esm({
   }
 });
 
-// src/index.ts
+// src/server.ts
 import express2 from "express";
 
 // src/core/app.ts
@@ -2862,9 +2862,9 @@ function createApp(app2) {
   return app2;
 }
 
-// src/index.ts
+// src/server.ts
 var app = createApp(express2());
-var index_default = app;
+var server_default = app;
 var serverless = Boolean(process.env.VERCEL);
 async function bootstrap() {
   if (serverless) {
@@ -2905,5 +2905,5 @@ bootstrap().catch((err) => {
   process.exit(1);
 });
 export {
-  index_default as default
+  server_default as default
 };
