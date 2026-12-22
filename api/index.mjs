@@ -1748,6 +1748,16 @@ adminRouter.get(
   asyncHandler(async (req, res) => {
     const { filter, page, limit, sort } = parseListingQuery(req, []);
     if (req.query.status && req.query.status !== "any") filter.status = req.query.status;
+    const q = String(req.query.q ?? "").trim();
+    if (q) {
+      const rx = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+      const matchedSellers = await User.find({
+        $or: [{ name: rx }, { businessName: rx }, { email: rx }]
+      }).select("_id").lean();
+      if (matchedSellers.length > 0 && Array.isArray(filter.$or)) {
+        filter.$or.push({ sellerId: { $in: matchedSellers.map((s) => String(s._id)) } });
+      }
+    }
     const [items, total] = await Promise.all([
       Listing.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).populate("categoryId", "name slug").lean(),
       Listing.countDocuments(filter)
