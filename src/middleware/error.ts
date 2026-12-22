@@ -25,10 +25,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
   }
 
-  // Multer file-size error etc.
-  const anyErr = err as { code?: string; message?: string };
+  // Multer file-size error, Mongoose CastError, etc.
+  const anyErr = err as { code?: string; name?: string; message?: string };
   if (anyErr?.code === "LIMIT_FILE_SIZE") {
     return res.status(400).json({ success: false, message: `File is larger than ${env.MAX_UPLOAD_MB}MB` });
+  }
+  if (anyErr?.name === "CastError") {
+    return res.status(400).json({ success: false, message: "Invalid resource ID" });
   }
 
   console.error("Unhandled API error:", err);

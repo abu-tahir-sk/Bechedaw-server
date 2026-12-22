@@ -220,7 +220,7 @@ sellerRouter.get(
         Order.countDocuments({ sellerId, status: "confirmed", paymentStatus: "paid" }),
         Order.find({ sellerId }).sort({ createdAt: -1 }).limit(5).lean(),
         Order.aggregate([
-          { $match: { sellerId, createdAt: { $gte: new Date(Date.now() - 180 * 864e5) } } },
+          { $match: { sellerId, paymentStatus: "paid", createdAt: { $gte: new Date(Date.now() - 180 * 864e5) } } },
           {
             $group: {
               _id: { y: { $year: "$createdAt" }, m: { $month: "$createdAt" } },
@@ -254,7 +254,7 @@ sellerRouter.get(
     ok(res, {
       listings: {
         total: statusAgg.reduce((a, b) => a + b.count, 0),
-        active: listings.approved + listings.active || 0,
+        active: (listings.approved ?? 0) + (listings.active ?? 0),
         pending: listings.pending || 0,
         sold: listings.sold || 0,
         rejected: listings.rejected || 0,
