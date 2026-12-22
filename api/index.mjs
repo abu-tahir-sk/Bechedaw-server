@@ -25,8 +25,8 @@ var init_User = __esm({
     "use strict";
     userSchema = new Schema5(
       {
-        _id: { type: String, required: true },
-        // BetterAuth generated id
+        _id: { type: Schema5.Types.Mixed, required: true },
+        // Supports both seeded String UUIDs and BetterAuth ObjectIds
         name: { type: String, required: true, trim: true },
         email: { type: String, required: true, unique: true, lowercase: true, trim: true },
         emailVerified: { type: Boolean, default: false },
@@ -46,6 +46,18 @@ var init_User = __esm({
         password: { type: String }
       },
       { timestamps: true, collection: "users" }
+    );
+    userSchema.pre(
+      ["find", "findOne", "findOneAndUpdate", "updateOne", "deleteOne", "countDocuments"],
+      function() {
+        const filter = this.getFilter();
+        if (typeof filter._id === "string" && mongoose6.isValidObjectId(filter._id)) {
+          this.setQuery({
+            ...filter,
+            _id: { $in: [filter._id, new mongoose6.Types.ObjectId(filter._id)] }
+          });
+        }
+      }
     );
     User = mongoose6.models.User || mongoose6.model("User", userSchema);
   }
@@ -459,7 +471,7 @@ var requireAuth = asyncHandler(async (req, _res, next) => {
   if (user.isBanned) throw ApiError.forbidden("This account has been banned by the administrator");
   req.auth = payload;
   req.user = {
-    id: user._id,
+    id: String(user._id),
     email: user.email,
     role: user.role,
     sellerStatus: user.sellerStatus,
@@ -510,7 +522,7 @@ var optionalAuth = asyncHandler(async (req, _res, next) => {
       if (user && !user.isBanned) {
         req.auth = payload;
         req.user = {
-          id: user._id,
+          id: String(user._id),
           email: user.email,
           role: user.role,
           sellerStatus: user.sellerStatus,
@@ -1598,7 +1610,7 @@ adminRouter.patch(
     if (rest.sellerStatus) user.sellerStatus = rest.sellerStatus;
     await user.save();
     await notify({
-      userId: user._id,
+      userId: String(user._id),
       type: "account",
       title: user.isBanned ? "Account suspended" : "Account updated",
       message: user.isBanned ? "Your account has been suspended by the Bechedaw administration." : "Your account settings were updated by the Bechedaw administration.",
@@ -1633,7 +1645,7 @@ adminRouter.get(
       User.find(filter).select("-password").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       User.countDocuments(filter)
     ]);
-    const sellerIds = items.map((u) => u._id);
+    const sellerIds = items.map((u) => String(u._id));
     const [listingAgg, orderAgg] = await Promise.all([
       Listing.aggregate([
         { $match: { sellerId: { $in: sellerIds } } },
@@ -1649,10 +1661,10 @@ adminRouter.get(
     ok(res, {
       items: items.map((u) => ({
         ...u,
-        listingCount: lMap.get(u._id)?.count ?? 0,
-        viewCount: lMap.get(u._id)?.views ?? 0,
-        orderCount: oMap.get(u._id)?.orders ?? 0,
-        revenue: oMap.get(u._id)?.revenue ?? 0
+        listingCount: lMap.get(String(u._id))?.count ?? 0,
+        viewCount: lMap.get(String(u._id))?.views ?? 0,
+        orderCount: oMap.get(String(u._id))?.orders ?? 0,
+        revenue: oMap.get(String(u._id))?.revenue ?? 0
       })),
       total,
       page,

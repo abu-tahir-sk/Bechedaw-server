@@ -6,7 +6,7 @@ import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
  */
 const userSchema = new Schema(
   {
-    _id: { type: String, required: true }, // BetterAuth generated id
+    _id: { type: Schema.Types.Mixed, required: true }, // Supports both seeded String UUIDs and BetterAuth ObjectIds
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     emailVerified: { type: Boolean, default: false },
@@ -26,6 +26,22 @@ const userSchema = new Schema(
     password: { type: String },
   },
   { timestamps: true, collection: "users" }
+);
+
+// BetterAuth MongoDB adapter stores `_id` as an ObjectId for newly registered
+// users, while seeded demo users use String UUIDs. Expand string `_id` lookups
+// so every `User.findById` / `User.findByIdAndUpdate` matches both formats.
+userSchema.pre(
+  ["find", "findOne", "findOneAndUpdate", "updateOne", "deleteOne", "countDocuments"],
+  function () {
+    const filter = this.getFilter();
+    if (typeof filter._id === "string" && mongoose.isValidObjectId(filter._id)) {
+      this.setQuery({
+        ...filter,
+        _id: { $in: [filter._id, new mongoose.Types.ObjectId(filter._id)] },
+      });
+    }
+  }
 );
 
 export type IUser = InferSchemaType<typeof userSchema>;

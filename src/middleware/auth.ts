@@ -40,7 +40,7 @@ export const requireAuth = asyncHandler(async (req: Request, _res: Response, nex
 
   req.auth = payload;
   req.user = {
-    id: user._id,
+    id: String(user._id),
     email: user.email,
     role: user.role as "admin" | "user" | "seller",
     sellerStatus: user.sellerStatus,
@@ -101,7 +101,7 @@ export const optionalAuth = asyncHandler(async (req: Request, _res: Response, ne
       if (user && !user.isBanned) {
         req.auth = payload;
         req.user = {
-          id: user._id,
+          id: String(user._id),
           email: user.email,
           role: user.role as "admin" | "user" | "seller",
           sellerStatus: user.sellerStatus,

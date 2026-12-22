@@ -228,7 +228,7 @@ adminRouter.patch(
     await user.save();
 
     await notify({
-      userId: user._id,
+      userId: String(user._id),
       type: "account",
       title: user.isBanned ? "Account suspended" : "Account updated",
       message: user.isBanned
@@ -281,7 +281,7 @@ adminRouter.get(
       User.countDocuments(filter),
     ]);
 
-    const sellerIds = items.map((u) => u._id);
+    const sellerIds = items.map((u) => String(u._id));
     const [listingAgg, orderAgg] = await Promise.all([
       Listing.aggregate([
         { $match: { sellerId: { $in: sellerIds } } },
@@ -298,10 +298,10 @@ adminRouter.get(
     ok(res, {
       items: items.map((u) => ({
         ...u,
-        listingCount: lMap.get(u._id)?.count ?? 0,
-        viewCount: lMap.get(u._id)?.views ?? 0,
-        orderCount: oMap.get(u._id)?.orders ?? 0,
-        revenue: oMap.get(u._id)?.revenue ?? 0,
+        listingCount: lMap.get(String(u._id))?.count ?? 0,
+        viewCount: lMap.get(String(u._id))?.views ?? 0,
+        orderCount: oMap.get(String(u._id))?.orders ?? 0,
+        revenue: oMap.get(String(u._id))?.revenue ?? 0,
       })),
       total,
       page,
