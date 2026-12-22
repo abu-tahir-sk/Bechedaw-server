@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import { Category } from "../models/Category";
 import { Listing } from "../models/Listing";
 import { Review } from "../models/Review";
@@ -9,6 +10,7 @@ import { Payment } from "../models/Payment";
 import { asyncHandler, ok, ApiError } from "../lib/api";
 import { parseListingQuery } from "../services/listingQuery";
 import { requireAuth } from "../middleware/auth";
+import { validateBody } from "../middleware/validate";
 
 export const publicRouter = Router();
 
@@ -268,5 +270,20 @@ publicRouter.get(
       hasPendingApplication: !!pendingApp,
       wishlistCount,
     });
+  })
+);
+
+const contactSchema = z.object({
+  name: z.string().trim().min(2, "Name is required").max(80),
+  email: z.string().trim().email("Valid email is required").max(120),
+  topic: z.string().trim().max(120).optional().default("General question"),
+  message: z.string().trim().min(5, "Message must be at least 5 characters").max(2000),
+});
+
+publicRouter.post(
+  "/contact",
+  validateBody(contactSchema),
+  asyncHandler(async (req, res) => {
+    ok(res, { received: true, topic: req.body.topic }, 201);
   })
 );

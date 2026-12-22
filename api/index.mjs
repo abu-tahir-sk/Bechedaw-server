@@ -229,6 +229,7 @@ async function storeUploadedFile(file) {
 
 // src/routes/public.routes.ts
 import { Router } from "express";
+import { z as z2 } from "zod";
 
 // src/models/Category.ts
 import mongoose2, { Schema } from "mongoose";
@@ -537,6 +538,12 @@ var optionalAuth = asyncHandler(async (req, _res, next) => {
   next();
 });
 
+// src/middleware/validate.ts
+var validateBody = (schema) => (req, _res, next) => {
+  req.body = schema.parse(req.body ?? {});
+  next();
+};
+
 // src/routes/public.routes.ts
 var publicRouter = Router();
 publicRouter.get(
@@ -730,11 +737,24 @@ publicRouter.get(
     });
   })
 );
+var contactSchema = z2.object({
+  name: z2.string().trim().min(2, "Name is required").max(80),
+  email: z2.string().trim().email("Valid email is required").max(120),
+  topic: z2.string().trim().max(120).optional().default("General question"),
+  message: z2.string().trim().min(5, "Message must be at least 5 characters").max(2e3)
+});
+publicRouter.post(
+  "/contact",
+  validateBody(contactSchema),
+  asyncHandler(async (req, res) => {
+    ok(res, { received: true, topic: req.body.topic }, 201);
+  })
+);
 
 // src/routes/user.routes.ts
 init_User();
 import { Router as Router2 } from "express";
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 
 // src/models/Payment.ts
 import mongoose8, { Schema as Schema7 } from "mongoose";
@@ -792,22 +812,16 @@ var notificationSchema = new Schema8(
 );
 var Notification = mongoose9.models.Notification || mongoose9.model("Notification", notificationSchema);
 
-// src/middleware/validate.ts
-var validateBody = (schema) => (req, _res, next) => {
-  req.body = schema.parse(req.body ?? {});
-  next();
-};
-
 // src/routes/user.routes.ts
 var userRouter = Router2();
 userRouter.use(requireAuth);
-var profileSchema = z2.object({
-  name: z2.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
-  phone: z2.string().trim().max(20).optional(),
-  address: z2.string().trim().max(200).optional(),
-  image: z2.string().trim().max(500).optional(),
-  businessName: z2.string().trim().max(120).optional(),
-  businessDescription: z2.string().trim().max(1e3).optional()
+var profileSchema = z3.object({
+  name: z3.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
+  phone: z3.string().trim().max(20).optional(),
+  address: z3.string().trim().max(200).optional(),
+  image: z3.string().trim().max(500).optional(),
+  businessName: z3.string().trim().max(120).optional(),
+  businessDescription: z3.string().trim().max(1e3).optional()
 });
 userRouter.patch(
   "/me",
@@ -954,14 +968,14 @@ userRouter.get(
     });
   })
 );
-var addressSchema = z2.object({
-  listingId: z2.string().min(1, "Listing is required"),
-  fullName: z2.string().trim().min(2, "Full name is required"),
-  phone: z2.string().trim().min(6, "A valid phone number is required"),
-  line1: z2.string().trim().min(3, "Address line is required"),
-  city: z2.string().trim().min(2, "City is required"),
-  postalCode: z2.string().trim().max(12).optional().default(""),
-  note: z2.string().trim().max(300).optional().default("")
+var addressSchema = z3.object({
+  listingId: z3.string().min(1, "Listing is required"),
+  fullName: z3.string().trim().min(2, "Full name is required"),
+  phone: z3.string().trim().min(6, "A valid phone number is required"),
+  line1: z3.string().trim().min(3, "Address line is required"),
+  city: z3.string().trim().min(2, "City is required"),
+  postalCode: z3.string().trim().max(12).optional().default(""),
+  note: z3.string().trim().max(300).optional().default("")
 });
 userRouter.post(
   "/orders",
@@ -1047,10 +1061,10 @@ userRouter.get(
     ok(res, items);
   })
 );
-var reviewSchema2 = z2.object({
-  orderId: z2.string().min(1),
-  rating: z2.coerce.number().int().min(1, "Rating must be 1-5").max(5, "Rating must be 1-5"),
-  comment: z2.string().trim().max(1e3).optional().default("")
+var reviewSchema2 = z3.object({
+  orderId: z3.string().min(1),
+  rating: z3.coerce.number().int().min(1, "Rating must be 1-5").max(5, "Rating must be 1-5"),
+  comment: z3.string().trim().max(1e3).optional().default("")
 });
 userRouter.post(
   "/reviews",
@@ -1078,7 +1092,7 @@ userRouter.post(
 // src/routes/seller.routes.ts
 init_User();
 import { Router as Router3 } from "express";
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 
 // src/lib/notify.ts
 async function notify(input) {
@@ -1098,12 +1112,12 @@ async function notify(input) {
 // src/routes/seller.routes.ts
 var sellerRouter = Router3();
 sellerRouter.use(requireAuth);
-var applicationSchema = z3.object({
-  businessName: z3.string().trim().min(2, "Business name is required").max(120),
-  businessDescription: z3.string().trim().min(20, "Please describe your business in at least 20 characters").max(1500),
-  phone: z3.string().trim().min(6, "A contact phone number is required").max(20),
-  address: z3.string().trim().min(3, "Business address is required").max(200),
-  nidOrDocument: z3.string().trim().max(500).optional().default("")
+var applicationSchema = z4.object({
+  businessName: z4.string().trim().min(2, "Business name is required").max(120),
+  businessDescription: z4.string().trim().min(20, "Please describe your business in at least 20 characters").max(1500),
+  phone: z4.string().trim().min(6, "A contact phone number is required").max(20),
+  address: z4.string().trim().min(3, "Business address is required").max(200),
+  nidOrDocument: z4.string().trim().max(500).optional().default("")
 });
 sellerRouter.post(
   "/applications",
@@ -1139,14 +1153,14 @@ sellerRouter.get(
     ok(res, application ?? null);
   })
 );
-var listingSchema2 = z3.object({
-  title: z3.string().trim().min(5, "Title must be at least 5 characters").max(140),
-  description: z3.string().trim().min(20, "Description must be at least 20 characters").max(5e3),
-  price: z3.coerce.number().min(1, "Price must be greater than 0").max(1e8),
-  categoryId: z3.string().min(1, "Please choose a category"),
-  condition: z3.enum(["new", "like-new", "used", "refurbished"]),
-  location: z3.string().trim().min(2, "Location is required").max(120),
-  images: z3.array(z3.string().trim().max(500)).min(1, "At least one image is required").max(6)
+var listingSchema2 = z4.object({
+  title: z4.string().trim().min(5, "Title must be at least 5 characters").max(140),
+  description: z4.string().trim().min(20, "Description must be at least 20 characters").max(5e3),
+  price: z4.coerce.number().min(1, "Price must be greater than 0").max(1e8),
+  categoryId: z4.string().min(1, "Please choose a category"),
+  condition: z4.enum(["new", "like-new", "used", "refurbished"]),
+  location: z4.string().trim().min(2, "Location is required").max(120),
+  images: z4.array(z4.string().trim().max(500)).min(1, "At least one image is required").max(6)
 });
 sellerRouter.get(
   "/listings",
@@ -1428,7 +1442,7 @@ sellerRouter.get(
 // src/routes/admin.routes.ts
 init_User();
 import { Router as Router4 } from "express";
-import { z as z4 } from "zod";
+import { z as z5 } from "zod";
 var adminRouter = Router4();
 adminRouter.use(requireAuth, requireRole("admin"));
 var slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -1579,11 +1593,11 @@ adminRouter.get(
 adminRouter.patch(
   "/users/:id",
   validateBody(
-    z4.object({
-      isBanned: z4.boolean().optional(),
-      role: z4.enum(["admin", "user", "seller"]).optional(),
-      sellerStatus: z4.enum(["pending", "approved", "rejected"]).optional(),
-      action: z4.enum(["ban", "unban", "promote", "demote"]).optional()
+    z5.object({
+      isBanned: z5.boolean().optional(),
+      role: z5.enum(["admin", "user", "seller"]).optional(),
+      sellerStatus: z5.enum(["pending", "approved", "rejected"]).optional(),
+      action: z5.enum(["ban", "unban", "promote", "demote"]).optional()
     })
   ),
   asyncHandler(async (req, res) => {
@@ -1695,9 +1709,9 @@ adminRouter.get(
 adminRouter.patch(
   "/seller-applications/:id",
   validateBody(
-    z4.object({
-      decision: z4.enum(["approved", "rejected"]),
-      note: z4.string().trim().max(500).optional().default("")
+    z5.object({
+      decision: z5.enum(["approved", "rejected"]),
+      note: z5.string().trim().max(500).optional().default("")
     })
   ),
   asyncHandler(async (req, res) => {
@@ -1776,9 +1790,9 @@ adminRouter.get(
 adminRouter.patch(
   "/listings/:id",
   validateBody(
-    z4.object({
-      action: z4.enum(["approve", "reject", "feature", "unfeature", "remove", "restore"]),
-      reason: z4.string().trim().max(300).optional().default("")
+    z5.object({
+      action: z5.enum(["approve", "reject", "feature", "unfeature", "remove", "restore"]),
+      reason: z5.string().trim().max(300).optional().default("")
     })
   ),
   asyncHandler(async (req, res) => {
@@ -1826,13 +1840,13 @@ adminRouter.delete(
     ok(res, { deleted: true });
   })
 );
-var categorySchema2 = z4.object({
-  name: z4.string().trim().min(2, "Category name is required").max(60),
-  description: z4.string().trim().max(400).optional().default(""),
-  image: z4.string().trim().max(500).optional().default(""),
-  icon: z4.string().trim().max(40).optional().default("Tag"),
-  isActive: z4.boolean().optional().default(true),
-  order: z4.coerce.number().optional().default(0)
+var categorySchema2 = z5.object({
+  name: z5.string().trim().min(2, "Category name is required").max(60),
+  description: z5.string().trim().max(400).optional().default(""),
+  image: z5.string().trim().max(500).optional().default(""),
+  icon: z5.string().trim().max(40).optional().default("Tag"),
+  isActive: z5.boolean().optional().default(true),
+  order: z5.coerce.number().optional().default(0)
 });
 adminRouter.post(
   "/categories",
@@ -2025,7 +2039,7 @@ adminRouter.get(
 );
 adminRouter.patch(
   "/reviews/:id",
-  validateBody(z4.object({ action: z4.enum(["hide", "show", "delete"]) })),
+  validateBody(z5.object({ action: z5.enum(["hide", "show", "delete"]) })),
   asyncHandler(async (req, res) => {
     const review = await Review.findById(req.params.id);
     if (!review) throw ApiError.notFound("Review not found");
@@ -2043,7 +2057,7 @@ adminRouter.patch(
 import { Router as Router5 } from "express";
 import Stripe from "stripe";
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { z as z5 } from "zod";
+import { z as z6 } from "zod";
 init_User();
 var paymentRouter = Router5();
 var stripe = paymentMode === "stripe" ? new Stripe(env.STRIPE_SECRET_KEY) : null;
@@ -2137,7 +2151,7 @@ async function completePayment(opts) {
 paymentRouter.post(
   "/checkout",
   requireAuth,
-  validateBody(z5.object({ orderId: z5.string().min(1) })),
+  validateBody(z6.object({ orderId: z6.string().min(1) })),
   asyncHandler(async (req, res) => {
     const order = await Order.findById(req.body.orderId).populate({ path: "listingId", select: "title images price" }).lean();
     if (!order) throw ApiError.notFound("Order not found");
@@ -2259,7 +2273,7 @@ paymentRouter.get(
 paymentRouter.post(
   "/mock/complete",
   requireAuth,
-  validateBody(z5.object({ orderId: z5.string().min(1), success: z5.boolean().optional().default(true) })),
+  validateBody(z6.object({ orderId: z6.string().min(1), success: z6.boolean().optional().default(true) })),
   asyncHandler(async (req, res) => {
     if (paymentMode === "stripe") throw ApiError.badRequest("Stripe is enabled; use the hosted checkout instead");
     const { orderId, success } = req.body;
@@ -2304,19 +2318,19 @@ paymentRouter.get(
 
 // src/routes/ai.routes.ts
 import { Router as Router6 } from "express";
-import { z as z6 } from "zod";
+import { z as z7 } from "zod";
 var aiRouter = Router6();
 var geminiUrl = () => `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`;
-var chatSchema = z6.object({
-  messages: z6.array(
-    z6.object({
-      role: z6.enum(["user", "assistant"]),
-      content: z6.string().min(1).max(2e3)
+var chatSchema = z7.object({
+  messages: z7.array(
+    z7.object({
+      role: z7.enum(["user", "assistant"]),
+      content: z7.string().min(1).max(2e3)
     })
   ).min(1).max(30),
-  context: z6.object({
-    page: z6.string().max(120).optional(),
-    categoryId: z6.string().max(64).optional()
+  context: z7.object({
+    page: z7.string().max(120).optional(),
+    categoryId: z7.string().max(64).optional()
   }).optional()
 });
 var tools = [
@@ -2626,7 +2640,7 @@ uploadRouter.post(
 // src/routes/message.routes.ts
 import { Router as Router8 } from "express";
 import mongoose11 from "mongoose";
-import { z as z7 } from "zod";
+import { z as z8 } from "zod";
 
 // src/models/Message.ts
 import mongoose10, { Schema as Schema9 } from "mongoose";
@@ -2647,10 +2661,10 @@ var Message = mongoose10.model("Message", messageSchema);
 init_User();
 var messageRouter = Router8();
 messageRouter.use(requireAuth);
-var sendSchema = z7.object({
-  listingId: z7.string().min(1),
-  receiverId: z7.string().min(1),
-  content: z7.string().trim().min(1, "Message cannot be empty").max(1e3)
+var sendSchema = z8.object({
+  listingId: z8.string().min(1),
+  receiverId: z8.string().min(1),
+  content: z8.string().trim().min(1, "Message cannot be empty").max(1e3)
 });
 messageRouter.get(
   "/threads",
