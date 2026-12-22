@@ -2633,8 +2633,8 @@ import mongoose10, { Schema as Schema9 } from "mongoose";
 var messageSchema = new Schema9(
   {
     listingId: { type: Schema9.Types.ObjectId, ref: "Listing", required: true, index: true },
-    senderId: { type: Schema9.Types.ObjectId, ref: "User", required: true, index: true },
-    receiverId: { type: Schema9.Types.ObjectId, ref: "User", required: true, index: true },
+    senderId: { type: String, ref: "User", required: true, index: true },
+    receiverId: { type: String, ref: "User", required: true, index: true },
     content: { type: String, required: true, trim: true, maxlength: 1e3 },
     isRead: { type: Boolean, default: false }
   },
@@ -2655,18 +2655,33 @@ var sendSchema = z7.object({
 messageRouter.get(
   "/threads",
   asyncHandler(async (req, res) => {
-    const me = new mongoose11.Types.ObjectId(req.user.id);
+    const me = req.user.id;
     const rows = await Message.aggregate([
-      { $match: { $or: [{ senderId: me }, { receiverId: me }] } },
+      {
+        $match: {
+          $expr: {
+            $or: [
+              { $eq: [{ $toString: "$senderId" }, me] },
+              { $eq: [{ $toString: "$receiverId" }, me] }
+            ]
+          }
+        }
+      },
       { $sort: { createdAt: -1 } },
       {
         $addFields: {
+          senderStr: { $toString: "$senderId" },
+          receiverStr: { $toString: "$receiverId" }
+        }
+      },
+      {
+        $addFields: {
           otherUserId: {
-            $cond: [{ $eq: ["$senderId", me] }, "$receiverId", "$senderId"]
+            $cond: [{ $eq: ["$senderStr", me] }, "$receiverStr", "$senderStr"]
           },
           isUnread: {
             $cond: [
-              { $and: [{ $eq: ["$receiverId", me] }, { $eq: ["$isRead", false] }] },
+              { $and: [{ $eq: ["$receiverStr", me] }, { $eq: ["$isRead", false] }] },
               1,
               0
             ]
@@ -2695,8 +2710,11 @@ messageRouter.get(
       {
         $lookup: {
           from: "users",
-          localField: "_id.otherUserId",
-          foreignField: "_id",
+          let: { uid: "$_id.otherUserId" },
+          pipeline: [
+            { $match: { $expr: { $eq: [{ $toString: "$_id" }, "$$uid"] } } },
+            { $project: { name: 1, businessName: 1, image: 1, profileImage: 1 } }
+          ],
           as: "otherUser"
         }
       },
@@ -2731,7 +2749,7 @@ messageRouter.get(
   "/:listingId/:otherUserId",
   asyncHandler(async (req, res) => {
     const { listingId, otherUserId } = req.params;
-    if (!mongoose11.isValidObjectId(listingId) || !mongoose11.isValidObjectId(otherUserId)) {
+    if (!mongoose11.isValidObjectId(listingId) || !otherUserId?.trim()) {
       throw ApiError.badRequest("Invalid conversation identifier");
     }
     const me = req.user.id;
@@ -2754,7 +2772,7 @@ messageRouter.post(
   validateBody(sendSchema),
   asyncHandler(async (req, res) => {
     const { listingId, receiverId, content } = req.body;
-    if (!mongoose11.isValidObjectId(listingId) || !mongoose11.isValidObjectId(receiverId)) {
+    if (!mongoose11.isValidObjectId(listingId) || !receiverId.trim()) {
       throw ApiError.badRequest("Invalid listing or recipient");
     }
     if (receiverId === req.user.id) {
