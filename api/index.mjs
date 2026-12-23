@@ -738,16 +738,23 @@ publicRouter.get(
   })
 );
 var contactSchema = z2.object({
-  name: z2.string().trim().min(2, "Name is required").max(80),
-  email: z2.string().trim().email("Valid email is required").max(120),
-  topic: z2.string().trim().max(120).optional().default("General question"),
+  name: z2.string().trim().min(2, "Name is required").max(100),
+  email: z2.string().trim().email("Valid email is required"),
+  topic: z2.string().trim().max(100).optional().default("General question"),
   message: z2.string().trim().min(5, "Message must be at least 5 characters").max(2e3)
+});
+publicRouter.get("/contact", (_req, res) => {
+  ok(res, {
+    service: "Bechedaw.com Contact API",
+    email: "support@bechedaw.com",
+    message: "Send a POST request to /api/contact with name, email, topic, and message."
+  });
 });
 publicRouter.post(
   "/contact",
   validateBody(contactSchema),
   asyncHandler(async (req, res) => {
-    ok(res, { received: true, topic: req.body.topic }, 201);
+    ok(res, { received: true, at: (/* @__PURE__ */ new Date()).toISOString(), topic: req.body.topic }, 201);
   })
 );
 
